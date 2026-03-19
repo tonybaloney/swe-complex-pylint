@@ -784,6 +784,10 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
                 "wrong-import-order", node.fromlineno
             )
             import_category = isort.place_module(package, config=self._isort_config)
+            # isort may not honour known_third_party for stdlib modules,
+            # so enforce the user's explicit classification.
+            if package in self.linter.config.known_third_party:
+                import_category = "THIRDPARTY"
             node_and_package_import = (node, package)
 
             match import_category:
