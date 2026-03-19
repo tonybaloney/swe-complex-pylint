@@ -106,3 +106,15 @@ class Inheritor(metaclass=DefinedTooLate ): # [undefined-variable]
 
 class DefinedTooLate():
     pass
+
+
+from foo import bar
+
+
+class Test:
+    def test1(self):
+        class A(metaclass=bar.Meta):
+            pass
+
+
+bar.Meta
