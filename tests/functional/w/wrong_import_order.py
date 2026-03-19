@@ -9,9 +9,10 @@ except ImportError:
 import logging
 
 import six
-import os.path  # [wrong-import-order]
+import enchant
 from astroid import are_exclusive
 import sys  # [wrong-import-order]
+import os.path  # [wrong-import-order]
 import datetime  # [wrong-import-order]
 import unused_import
 from .package import Class
