@@ -458,15 +458,7 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
             ("RP0402", "Modules dependencies graph", self._report_dependencies_graph),
         )
         self._excluded_edges: defaultdict[str, set[str]] = defaultdict(set)
-
-        self._isort_config = isort.Config(
-            # There is no typo here. EXTRA_standard_library is
-            # what most users want. The option has been named
-            # KNOWN_standard_library for ages in pylint, and we
-            # don't want to break compatibility.
-            extra_standard_library=linter.config.known_standard_library,
-            known_third_party=linter.config.known_third_party,
-        )
+        self._isort_config = isort.Config()
 
     def open(self) -> None:
         """Called before visiting project (i.e set of modules)."""
@@ -484,6 +476,14 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
         )
         self._allow_any_import_level = set(self.linter.config.allow_any_import_level)
         self._allow_reexport_package = self.linter.config.allow_reexport_from_package
+        self._isort_config = isort.Config(
+            # There is no typo here. EXTRA_standard_library is
+            # what most users want. The option has been named
+            # KNOWN_standard_library for ages in pylint, and we
+            # don't want to break compatibility.
+            extra_standard_library=self.linter.config.known_standard_library,
+            known_third_party=self.linter.config.known_third_party,
+        )
 
     def _import_graph_without_ignored_edges(self) -> defaultdict[str, set[str]]:
         filtered_graph = copy.deepcopy(self.import_graph)

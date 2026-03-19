@@ -214,6 +214,25 @@ class TestImportsChecker(CheckerTestCase):
         assert len(errors) == 0
 
     @staticmethod
+    def test_known_import_order_settings(capsys: CaptureFixture[str], tmp_path) -> None:
+        module = tmp_path / "known_import_order_settings.py"
+        module.write_text("import first_party\nimport os\n", encoding="utf-8")
+
+        Run(
+            [
+                str(module),
+                "--disable=all",
+                "--enable=wrong-import-order",
+                "--known-standard-library=first_party",
+            ],
+            exit=False,
+        )
+        output, errors = capsys.readouterr()
+
+        assert "wrong-import-order" not in output
+        assert errors == ""
+
+    @staticmethod
     def test_allow_reexport_package(capsys: CaptureFixture[str]) -> None:
         """Test --allow-reexport-from-package option."""
         # Option disabled - useless-import-alias should always be emitted
