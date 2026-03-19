@@ -470,3 +470,41 @@ def test_bad_short_form_option(capsys: CaptureFixture) -> None:
     assert ex.value.code == 2
     assert not out
     assert "unrecognized arguments: -j=0" in err
+
+
+def test_duplicate_code_disabled_with_reports() -> None:
+    """Regression test: duplicate-code should not compute similarities when disabled.
+
+    When duplicate-code (R0801) is disabled but reports=yes, the checker
+    was still included (for the report) and would run the expensive O(n^2)
+    similarity computation in close(). This caused huge slowdowns on large
+    projects.
+
+    See https://github.com/pylint-dev/pylint/issues/10878
+    """
+    linter = PyLinter(reporter=Reporter())
+    linter.register_checker(symilar.SimilaritiesChecker(linter))
+
+    # Disable the duplicate-code message
+    linter.disable("R0801")
+
+    source_streams = (
+        str(INPUT / "similar_lines_a.py"),
+        str(INPUT / "similar_lines_b.py"),
+    )
+
+    checker = next(
+        c
+        for c in linter.get_checkers()
+        if isinstance(c, symilar.SimilaritiesChecker)
+    )
+    checker.open()
+    for source_fname in source_streams:
+        with open(source_fname, encoding="utf-8") as stream:
+            checker.append_stream(source_fname, stream)
+    checker.close()
+
+    # With R0801 disabled, no similarity computation should occur:
+    # linesets may have data but stats should remain at zero.
+    assert linter.stats.nb_duplicated_lines == 0
+    assert linter.stats.percent_duplicated_lines == 0
