@@ -1762,6 +1762,45 @@ def is_assign_name_annotated_with(node: nodes.AssignName, typing_name: str) -> b
     return False
 
 
+def _is_typing_name(
+    node: nodes.NodeNG, typing_name: str
+) -> bool:
+    """Check if a node represents a specific typing name."""
+    match node:
+        case nodes.Name(name=n) | nodes.Attribute(attrname=n) if n == typing_name:
+            return True
+    return False
+
+
+def annotation_contains_typing_name(
+    node: nodes.AssignName, typing_name: str
+) -> bool:
+    """Check if the annotation of an AssignName contains `typing_name` at any level.
+
+    Unlike `is_assign_name_annotated_with` which only checks the outermost
+    annotation, this function checks nested subscripts too.
+
+    For example, for ``ClassVar``:
+        ``ClassVar[int]`` → True (outermost)
+        ``Final[ClassVar[int]]`` → True (nested)
+        ``Final[int]`` → False
+    """
+    if not isinstance(node.parent, nodes.AnnAssign):
+        return False
+    return _annotation_node_contains(node.parent.annotation, typing_name)
+
+
+def _annotation_node_contains(
+    node: nodes.NodeNG, typing_name: str
+) -> bool:
+    """Recursively check if a node tree contains a specific typing name."""
+    if isinstance(node, nodes.Subscript):
+        return _is_typing_name(node.value, typing_name) or _annotation_node_contains(
+            node.slice, typing_name
+        )
+    return _is_typing_name(node, typing_name)
+
+
 def get_iterating_dictionary_name(node: nodes.For | nodes.Comprehension) -> str | None:
     """Get the name of the dictionary which keys are being iterated over on
     a ``nodes.For`` or ``nodes.Comprehension`` node.
