@@ -1,5 +1,5 @@
 # pylint: disable=missing-docstring, broad-exception-raised, too-few-public-methods, redefined-outer-name
-# pylint: disable=consider-using-sys-exit, protected-access
+# pylint: disable=consider-using-sys-exit, protected-access, import-outside-toplevel, unused-argument
 
 import os
 import signal
@@ -105,3 +105,38 @@ async def func15():
     coro = inner()
     print("reachable")
     await coro
+
+
+# Test that overload stubs with NoReturn don't cause false positives
+# https://github.com/pylint-dev/pylint/issues/10795
+def func16():
+    from typing import Literal, overload
+
+    @overload
+    def create_client(version: int = ...) -> NoReturn: ...
+
+    @overload
+    def create_client(version: Literal[2] = ...) -> int: ...
+
+    def create_client(version: int = 2) -> int:
+        return 1
+
+    create_client(version=2)
+    print("reachable")
+
+
+# But all-overload + implementation NoReturn should still be detected
+def func17():
+    from typing import overload
+
+    @overload
+    def always_fails(code: int) -> NoReturn: ...
+
+    @overload
+    def always_fails(code: str) -> NoReturn: ...
+
+    def always_fails(code: int | str) -> NoReturn:
+        raise SystemExit(code)
+
+    always_fails(1)
+    print("unreachable")  # [unreachable]

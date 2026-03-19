@@ -2212,6 +2212,10 @@ def is_terminating_func(node: nodes.Call) -> bool:
                 case astroid.BoundMethod(_proxied=astroid.UnboundMethod(_proxied=p)):
                     # Unwrap to get the actual function node object
                     inferred = p
+            # Skip overload stubs — only the actual implementation
+            # should determine whether a call is terminating.
+            if is_overload_stub(inferred):
+                continue
             if (  # pylint: disable=too-many-boolean-expressions
                 isinstance(inferred, nodes.FunctionDef)
                 and (

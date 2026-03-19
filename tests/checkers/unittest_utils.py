@@ -641,3 +641,50 @@ def test_is_terminating_func_unittest_fail() -> None:
     )
     result = utils.is_terminating_func(node)
     assert result is True
+
+
+def test_is_terminating_func_overload_noreturn_false_positive() -> None:
+    """Overload stubs with NoReturn should not cause false positives.
+
+    Regression test for https://github.com/pylint-dev/pylint/issues/10795
+    """
+    node = astroid.extract_node(
+        """
+    from typing import Literal, NoReturn, overload
+
+    @overload
+    def create_client(version: int = ...) -> NoReturn: ...
+
+    @overload
+    def create_client(version: Literal[2] = ...) -> int: ...
+
+    def create_client(version: int = 2) -> int:
+        return 1
+
+    create_client(version=2)  #@
+    """
+    )
+    result = utils.is_terminating_func(node)
+    assert result is False
+
+
+def test_is_terminating_func_overload_all_noreturn() -> None:
+    """When the implementation itself returns NoReturn, it should still be detected."""
+    node = astroid.extract_node(
+        """
+    from typing import NoReturn, overload
+
+    @overload
+    def always_fails(code: int) -> NoReturn: ...
+
+    @overload
+    def always_fails(code: str) -> NoReturn: ...
+
+    def always_fails(code: int | str) -> NoReturn:
+        raise SystemExit(code)
+
+    always_fails(1)  #@
+    """
+    )
+    result = utils.is_terminating_func(node)
+    assert result is True
