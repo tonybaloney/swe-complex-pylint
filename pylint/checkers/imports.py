@@ -459,19 +459,18 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
         )
         self._excluded_edges: defaultdict[str, set[str]] = defaultdict(set)
 
+    def open(self) -> None:
+        """Called before visiting project (i.e set of modules)."""
+        self.linter.stats.dependencies = {}
+        self.linter.stats = self.linter.stats
         self._isort_config = isort.Config(
             # There is no typo here. EXTRA_standard_library is
             # what most users want. The option has been named
             # KNOWN_standard_library for ages in pylint, and we
             # don't want to break compatibility.
-            extra_standard_library=linter.config.known_standard_library,
-            known_third_party=linter.config.known_third_party,
+            extra_standard_library=self.linter.config.known_standard_library,
+            known_third_party=self.linter.config.known_third_party,
         )
-
-    def open(self) -> None:
-        """Called before visiting project (i.e set of modules)."""
-        self.linter.stats.dependencies = {}
-        self.linter.stats = self.linter.stats
         self.import_graph = defaultdict(set)
         self._module_pkg = {}  # mapping of modules to the pkg they belong in
         self._current_module_package = False
