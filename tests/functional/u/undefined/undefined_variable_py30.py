@@ -81,6 +81,15 @@ class FourthGood(ThirdGood):
 class FifthGood(metaclass=abc.Metaclass):
     """Metaclasses can come from imported modules."""
 
+
+class Test:
+    def test1(self):
+        class A(metaclass=abc.ABCMeta):
+            pass
+
+
+abc.ABCMeta
+
 # The following used to raise used-before-assignment
 # pylint: disable=missing-docstring, multiple-statements
 def used_before_assignment(*, arg): return arg + 1
