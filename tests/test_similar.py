@@ -280,3 +280,23 @@ class TestSymilarCodeChecker:
             ],
             expected_output=expected_output,
         )
+
+    def test_duplicate_code_disabled_with_reports(self) -> None:
+        """Test that disabling duplicate-code skips expensive computation.
+
+        Regression test for https://github.com/pylint-dev/pylint/issues/10878
+        When duplicate-code is disabled but reports=yes, the similarities
+        checker should not perform the expensive similarity computation.
+        """
+        path = join(DATA, "raw_strings_all")
+        out = StringIO()
+        self._run_pylint(
+            [
+                path,
+                "--disable=duplicate-code",
+                "--reports=y",
+            ],
+            out=out,
+        )
+        output = out.getvalue()
+        assert "Similar lines in" not in output

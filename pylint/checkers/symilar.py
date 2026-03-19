@@ -840,6 +840,8 @@ class SimilaritiesChecker(BaseRawFileChecker, Symilar):
 
     def close(self) -> None:
         """Compute and display similarities on closing (i.e. end of parsing)."""
+        if not self.linter.is_message_enabled("R0801"):
+            return
         total = sum(len(lineset) for lineset in self.linesets)
         duplicated = 0
         stats = self.linter.stats
