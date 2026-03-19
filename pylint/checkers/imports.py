@@ -746,7 +746,6 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
         imports = [import_node for (import_node, _) in imports]
         return any(astroid.are_exclusive(import_node, node) for import_node in imports)
 
-    @property
     def _isort_config(self) -> isort.Config:
         """Get the config for use with isort.
 
@@ -788,7 +787,7 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
             ignore_for_import_order = not self.linter.is_message_enabled(
                 "wrong-import-order", node.fromlineno
             )
-            import_category = isort.place_module(package, config=self._isort_config)
+            import_category = isort.place_module(package, config=self._isort_config())
             node_and_package_import = (node, package)
 
             match import_category:
