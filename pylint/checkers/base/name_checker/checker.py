@@ -555,7 +555,16 @@ class NameChecker(_BasicChecker):
             if utils.is_enum_member(node) or utils.is_assign_name_annotated_with(
                 node, "Final"
             ):
-                self._check_name("class_const", node.name, node)
+                # In dataclasses, Final without ClassVar is an instance field,
+                # not a class constant.
+                if (
+                    frame.is_dataclass
+                    and utils.is_assign_name_annotated_with(node, "Final")
+                    and not utils.is_assign_name_annotated_with(node, "ClassVar")
+                ):
+                    self._check_name("class_attribute", node.name, node)
+                else:
+                    self._check_name("class_const", node.name, node)
             else:
                 self._check_name("class_attribute", node.name, node)
 
