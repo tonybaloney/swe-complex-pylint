@@ -159,6 +159,20 @@ class TestVariablesCheckerWithTearDown(CheckerTestCase):
         with self.assertNoMessages():
             self.walk(node)
 
+    def test_nested_class_metaclass_does_not_undefine_import(self) -> None:
+        node = astroid.parse("""
+        from foo import bar
+
+        class Test:
+            def test1(self):
+                class A(metaclass=bar.Meta):
+                    pass
+
+        bar.Meta
+        """)
+        with self.assertNoMessages():
+            self.walk(node)
+
     @set_config(ignored_argument_names=re.compile("arg"))
     def test_ignored_argument_names_no_message(self) -> None:
         """Make sure is_ignored_argument_names properly ignores

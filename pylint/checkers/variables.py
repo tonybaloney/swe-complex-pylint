@@ -3393,10 +3393,8 @@ class VariablesChecker(BaseChecker):
             if isinstance(child_node, nodes.ClassDef):
                 consumed.extend(self._check_classdef_metaclasses(child_node, node))
 
-        # Pop the consumed items, in order to avoid having
-        # unused-import and unused-variable false positives
         for scope_locals, name in consumed:
-            scope_locals.pop(name, None)
+            self._to_consume[-1].mark_as_consumed(name, scope_locals[name])
 
     def _check_classdef_metaclasses(
         self,
