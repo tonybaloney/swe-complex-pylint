@@ -457,6 +457,7 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
             ("RP0402", "Modules dependencies graph", self._report_dependencies_graph),
         )
         self._excluded_edges: defaultdict[str, set[str]] = defaultdict(set)
+        self._isort_config: isort.Config | None = None
 
     def open(self) -> None:
         """Called before visiting project (i.e set of modules)."""
@@ -474,6 +475,14 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
         )
         self._allow_any_import_level = set(self.linter.config.allow_any_import_level)
         self._allow_reexport_package = self.linter.config.allow_reexport_from_package
+        self._isort_config = isort.Config(
+            # There is no typo here. EXTRA_standard_library is
+            # what most users want. The option has been named
+            # KNOWN_standard_library for ages in pylint, and we
+            # don't want to break compatibility.
+            extra_standard_library=self.linter.config.known_standard_library,
+            known_third_party=self.linter.config.known_third_party,
+        )
 
     def _import_graph_without_ignored_edges(self) -> defaultdict[str, set[str]]:
         filtered_graph = copy.deepcopy(self.import_graph)
@@ -745,21 +754,6 @@ class ImportsChecker(DeprecatedMixin, BaseChecker):
     ) -> bool:
         imports = [import_node for (import_node, _) in imports]
         return any(astroid.are_exclusive(import_node, node) for import_node in imports)
-
-    @property
-    def _isort_config(self) -> isort.Config:
-        """Get the config for use with isort.
-
-        Only valid after CLI parsing finished, i.e. not in __init__
-        """
-        return isort.Config(
-            # There is no typo here. EXTRA_standard_library is
-            # what most users want. The option has been named
-            # KNOWN_standard_library for ages in pylint, and we
-            # don't want to break compatibility.
-            extra_standard_library=self.linter.config.known_standard_library,
-            known_third_party=self.linter.config.known_third_party,
-        )
 
     def _check_imports_order(self, _module_node: nodes.Module) -> tuple[
         list[tuple[ImportNode, str]],

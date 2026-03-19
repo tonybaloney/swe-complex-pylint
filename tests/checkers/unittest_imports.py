@@ -7,6 +7,7 @@
 import os
 
 import astroid
+import pytest
 from pytest import CaptureFixture
 
 from pylint.checkers import imports
@@ -212,6 +213,41 @@ class TestImportsChecker(CheckerTestCase):
 
         # Assert there were no errors
         assert len(errors) == 0
+
+    @staticmethod
+    def test_known_third_party_is_applied_after_parsing(
+        capsys: CaptureFixture[str], tmp_path: pytest.TempPathFactory
+    ) -> None:
+        package = tmp_path / "third_party"
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+
+        test_file = tmp_path / "wrong_import_order_known_third_party.py"
+        test_file.write_text(
+            "import first_party\nimport third_party\n",
+            encoding="utf-8",
+        )
+
+        with augmented_sys_path([str(tmp_path)]):
+            Run(
+                [
+                    str(test_file),
+                    "-d all",
+                    "-e wrong-import-order",
+                    "--init-hook=import sys; sys.path.insert(0, r'"
+                    + str(tmp_path)
+                    + "')",
+                    "--known-third-party=third_party",
+                ],
+                exit=False,
+            )
+        output, errors = capsys.readouterr()
+
+        assert (
+            'third party import "third_party" should be placed before '
+            'first party import "first_party"' in output
+        )
+        assert errors == ""
 
     @staticmethod
     def test_allow_reexport_package(capsys: CaptureFixture[str]) -> None:
