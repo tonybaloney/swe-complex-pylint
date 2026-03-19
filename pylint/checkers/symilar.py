@@ -843,6 +843,8 @@ class SimilaritiesChecker(BaseRawFileChecker, Symilar):
         total = sum(len(lineset) for lineset in self.linesets)
         duplicated = 0
         stats = self.linter.stats
+        if not self.linter.is_message_enabled("R0801"):
+            return
         for num, couples in self._compute_sims():
             msg = []
             lineset = start_line = end_line = None

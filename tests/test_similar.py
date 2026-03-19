@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import re
+from unittest.mock import patch
 import warnings
 from io import StringIO
 from os.path import abspath, dirname, join
@@ -13,6 +14,7 @@ from typing import TextIO
 
 import pytest
 
+from pylint.checkers import symilar
 from pylint.reporters.text import TextReporter
 from pylint.testutils._run import _Run as Run
 from pylint.testutils.utils import _patch_streams
@@ -280,3 +282,27 @@ class TestSymilarCodeChecker:
             ],
             expected_output=expected_output,
         )
+
+    def test_disabled_duplicate_code_with_reports(self) -> None:
+        """Tests that disabling duplicate-code skips similarity computation.
+
+        Regression test for https://github.com/pylint-dev/pylint/issues/XXXX
+        When duplicate-code is disabled but reports=yes, the similarity
+        computation should be skipped entirely for performance.
+        """
+        path = join(DATA, "raw_strings_all")
+        out = StringIO()
+        with patch.object(
+            symilar.Symilar, "_compute_sims", wraps=None
+        ) as compute_sims_mock:
+            self._run_pylint(
+                [
+                    path,
+                    "--disable=duplicate-code",
+                    "--reports=yes",
+                ],
+                out=out,
+            )
+            assert (
+                not compute_sims_mock.called
+            ), "_compute_sims should not be called when duplicate-code is disabled"
