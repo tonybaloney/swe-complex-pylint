@@ -617,8 +617,14 @@ class PyLinter(
         needed_checkers: list[BaseChecker] = [self]
         for checker in self.get_checkers()[1:]:
             messages = {msg for msg in checker.msgs if self.is_message_enabled(msg)}
-            if messages or any(self.report_is_enabled(r[0]) for r in checker.reports):
+            if messages:
                 needed_checkers.append(checker)
+        if self.config.reports:
+            for checker in self.report_order():
+                if checker is self or checker in needed_checkers:
+                    continue
+                if any(self.report_is_enabled(report_id) for report_id, _, _ in checker.reports):
+                    needed_checkers.append(checker)
         return needed_checkers
 
     # pylint: disable=unused-argument
