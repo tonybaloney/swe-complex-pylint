@@ -2201,6 +2201,7 @@ def is_terminating_func(node: nodes.Call) -> bool:
     ):
         return False
 
+    has_non_terminating_inference = False
     try:
         for inferred in node.func.infer():
             if (
@@ -2212,26 +2213,25 @@ def is_terminating_func(node: nodes.Call) -> bool:
                 case astroid.BoundMethod(_proxied=astroid.UnboundMethod(_proxied=p)):
                     # Unwrap to get the actual function node object
                     inferred = p
-            if (  # pylint: disable=too-many-boolean-expressions
-                isinstance(inferred, nodes.FunctionDef)
-                and (
-                    not isinstance(inferred, nodes.AsyncFunctionDef)
-                    or isinstance(node.parent, nodes.Await)
-                )
-                and isinstance(inferred.returns, nodes.Name)
-                and (inferred_func := safe_infer(inferred.returns))
-                and hasattr(inferred_func, "qname")
-                and inferred_func.qname()
-                in (
-                    *TYPING_NEVER,
-                    *TYPING_NORETURN,
-                    # In Python 3.7 - 3.8, NoReturn is alias of '_SpecialForm'
-                    # "typing._SpecialForm",
-                    # But 'typing.Any' also inherits _SpecialForm
-                    # See #9751
-                )
+            if not isinstance(inferred, nodes.FunctionDef):
+                has_non_terminating_inference = True
+                continue
+            if isinstance(inferred, nodes.AsyncFunctionDef) and not isinstance(
+                node.parent, nodes.Await
             ):
-                return True
+                has_non_terminating_inference = True
+                continue
+            if not isinstance(inferred.returns, nodes.Name):
+                has_non_terminating_inference = True
+                continue
+            inferred_func = safe_infer(inferred.returns)
+            if not (inferred_func and hasattr(inferred_func, "qname")):
+                has_non_terminating_inference = True
+                continue
+            if inferred_func.qname() not in (*TYPING_NEVER, *TYPING_NORETURN):
+                has_non_terminating_inference = True
+                continue
+        return not has_non_terminating_inference
     except (StopIteration, astroid.InferenceError):
         pass
 

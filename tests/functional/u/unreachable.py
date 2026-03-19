@@ -105,3 +105,25 @@ async def func15():
     coro = inner()
     print("reachable")
     await coro
+
+
+def create_client(version: int = 2) -> int:
+    return 1
+
+
+def func16() -> None:
+    from typing import Literal, NoReturn, overload
+
+    @overload
+    def overloaded_create_client(version: int = ...) -> NoReturn:
+        ...
+
+    @overload
+    def overloaded_create_client(version: Literal[2] = ...) -> int:
+        ...
+
+    def overloaded_create_client(version: int = 2) -> int:
+        return create_client(version)
+
+    overloaded_create_client(version=2)
+    print("reachable")
