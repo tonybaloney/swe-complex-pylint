@@ -2214,6 +2214,7 @@ def is_terminating_func(node: nodes.Call) -> bool:
                     inferred = p
             if (  # pylint: disable=too-many-boolean-expressions
                 isinstance(inferred, nodes.FunctionDef)
+                and not is_overload_stub(inferred)
                 and (
                     not isinstance(inferred, nodes.AsyncFunctionDef)
                     or isinstance(node.parent, nodes.Await)

@@ -1,10 +1,10 @@
 # pylint: disable=missing-docstring, broad-exception-raised, too-few-public-methods, redefined-outer-name
-# pylint: disable=consider-using-sys-exit, protected-access
+# pylint: disable=consider-using-sys-exit, protected-access, unused-argument
 
 import os
 import signal
 import sys
-from typing import NoReturn
+from typing import Literal, NoReturn, overload
 
 def func1():
     return 1
@@ -105,3 +105,20 @@ async def func15():
     coro = inner()
     print("reachable")
     await coro
+
+
+# https://github.com/pylint-dev/pylint/issues/10795
+# No false positive when overload + NoReturn is used
+@overload
+def create_client(version: int = ...) -> NoReturn: ...
+
+@overload
+def create_client(version: Literal[2] = ...) -> int: ...
+
+def create_client(version: int = 2) -> int:
+    return 1
+
+def func16():
+    client = create_client(version=2)
+    x = 1  # should not be unreachable
+    print(client, x)
