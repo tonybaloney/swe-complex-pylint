@@ -552,8 +552,8 @@ class NameChecker(_BasicChecker):
         elif isinstance(frame, nodes.ClassDef) and not any(
             frame.local_attr_ancestors(node.name)
         ):
-            if utils.is_enum_member(node) or utils.is_assign_name_annotated_with(
-                node, "Final"
+            if utils.is_enum_member(node) or utils.is_class_constant(
+                node, frame
             ):
                 self._check_name("class_const", node.name, node)
             else:

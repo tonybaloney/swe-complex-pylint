@@ -17,7 +17,7 @@ def function() -> None:
 
 @dataclass
 class Class:
-    class_snake_case_constant: Final[int] = 42  # [invalid-name]
+    class_snake_case_constant: Final[int] = 42
     CLASS_UPPER_CASE_CONSTANT: Final[int] = 42
 
     def method(self) -> None:

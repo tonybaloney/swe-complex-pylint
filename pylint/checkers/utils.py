@@ -1762,6 +1762,45 @@ def is_assign_name_annotated_with(node: nodes.AssignName, typing_name: str) -> b
     return False
 
 
+def _annotation_contains_typing_name(
+    annotation: nodes.NodeNG, typing_name: str
+) -> bool:
+    """Check if an annotation AST node contains a typing name at any nesting level."""
+    match annotation:
+        case nodes.Name(name=n) | nodes.Attribute(attrname=n) if n == typing_name:
+            return True
+        case nodes.Subscript():
+            return _annotation_contains_typing_name(
+                annotation.value, typing_name
+            ) or _annotation_contains_typing_name(annotation.slice, typing_name)
+    return False
+
+
+def is_class_constant(node: nodes.AssignName, frame: nodes.ClassDef) -> bool:
+    """Check if an assignment in a class scope should be treated as a class constant.
+
+    In a dataclass, only fields annotated with both ``Final`` and ``ClassVar``
+    are class constants.  ``Final`` alone marks an instance-level constant which
+    should follow the class-attribute naming convention.
+
+    In a regular class, any ``Final``-annotated field is a class constant.
+    """
+    if not isinstance(node.parent, nodes.AnnAssign):
+        return False
+
+    annotation = node.parent.annotation
+    has_final = _annotation_contains_typing_name(annotation, "Final")
+
+    if not has_final:
+        return False
+
+    if not frame.is_dataclass:
+        return True
+
+    # In a dataclass, Final without ClassVar is an instance attribute.
+    return _annotation_contains_typing_name(annotation, "ClassVar")
+
+
 def get_iterating_dictionary_name(node: nodes.For | nodes.Comprehension) -> str | None:
     """Get the name of the dictionary which keys are being iterated over on
     a ``nodes.For`` or ``nodes.Comprehension`` node.
