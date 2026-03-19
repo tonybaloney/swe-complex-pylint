@@ -280,3 +280,23 @@ class TestSymilarCodeChecker:
             ],
             expected_output=expected_output,
         )
+
+    @staticmethod
+    def test_disabled_skips_computation() -> None:
+        """Tests that disabling duplicate-code skips similarity computation."""
+        path = join(DATA, "raw_strings_all")
+        pylint_output = StringIO()
+        reporter = TextReporter(pylint_output)
+        runner = Run(
+            [
+                path,
+                "--disable=duplicate-code",
+                "--ignore-imports=no",
+                "--ignore-signatures=no",
+                "--min-similarity-lines=4",
+            ],
+            reporter=reporter,
+            exit=False,
+        )
+        assert "duplicate-code" not in runner.linter.stats.by_msg
+        assert runner.linter.stats.nb_duplicated_lines == 0
