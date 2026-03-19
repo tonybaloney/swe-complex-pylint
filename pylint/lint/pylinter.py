@@ -616,8 +616,14 @@ class PyLinter(
         # get needed checkers
         needed_checkers: list[BaseChecker] = [self]
         for checker in self.get_checkers()[1:]:
-            messages = {msg for msg in checker.msgs if self.is_message_enabled(msg)}
-            if messages or any(self.report_is_enabled(r[0]) for r in checker.reports):
+            if any(self.is_message_enabled(msg) for msg in checker.msgs):
+                needed_checkers.append(checker)
+                continue
+            if any(
+                self.report_is_enabled(report[0])
+                and report[0] not in checker.msgs
+                for report in checker.reports
+            ):
                 needed_checkers.append(checker)
         return needed_checkers
 
