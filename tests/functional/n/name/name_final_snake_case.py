@@ -12,5 +12,12 @@ class Foo:
     variable2: typing.Final[int]
     CLASS_CONST4: Final[typing.ClassVar[str]] = "invalid name"  # [invalid-name]
 
+
+DataFoo = type(
+    "DataFoo",
+    (),
+    {"__annotations__": {"field": Final[int]}, "field": 42, "__dataclass_fields__": {}},
+)
+
 MODULE_CONST: Final = 1  # [invalid-name]
 module_var: typing.Final[str] = "const"
